@@ -1,0 +1,26 @@
+id: DATA-101
+title: Add a customer order summary
+type: feature
+status: ready
+problem: >
+  The team keeps rewriting the same query to see how often each customer buys.
+  Add a mart called fct_customer_orders with one row per customer:
+  customer_id, order_count, first_order_date and last_order_date.
+  Customers who never ordered must appear with order_count 0 and empty dates.
+may_change: []
+# Each check is SQL that returns the rows that are WRONG. No rows means it passes.
+done_when:
+  - text: Every customer appears exactly once
+    sql: |
+      select c.id, count(f.customer_id) as n
+      from raw.customers as c
+      left join main_marts.fct_customer_orders as f on c.id = f.customer_id
+      group by c.id having count(f.customer_id) != 1
+  - text: Counts and dates match the raw orders
+    sql: |
+      with truth as (
+        select c.id, count(o.id) as n, min(o.ordered_at)::date as lo, max(o.ordered_at)::date as hi
+        from raw.customers as c left join raw.orders as o on c.id = o.customer_id group by c.id
+      )
+      select * from truth as t join main_marts.fct_customer_orders as f on t.id = f.customer_id
+      where (t.n, t.lo, t.hi) is distinct from (f.order_count, f.first_order_date, f.last_order_date)

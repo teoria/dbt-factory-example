@@ -1,0 +1,37 @@
+# The rules people set. The agents cannot edit this file: the scope check rejects it.
+# Paths are relative to the dbt project.
+max_rounds: 3
+session_budget_usd: 1.50      # spending cap for each plan, build or test session
+
+raw_data: raw_data            # folder of CSV files, loaded as raw.<file name>
+
+allowed_paths:
+  - models/**/*.sql
+  - models/**/*.yml
+  - tests/**/*.sql
+
+# New or changed models here need a description, unique and not_null tests, and a unit test.
+tested_folders: [models/marts/]
+
+# Rejected before any agent-written SQL runs. DuckDB also runs without access to files or the network.
+forbidden_anywhere:
+  - '\b(env_var|run_query|load_result|sql_header|set_sql_header|builtins|modules)\b'
+  - '\b(pre|post)[-_]hook\b'
+  - '\bcall\s+statement\b|\badapter\s*\.|\bcontext\s*[\[.]'
+forbidden_sql:
+  - '\b(attach|copy|install|load|pragma|drop|delete|truncate|insert|update|grant)\b'
+  - '\bread_(csv|parquet|json|text|blob)\w*'
+
+# Personal data may live in staging and nowhere else.
+personal_data:
+  allowed_schema: main_staging
+  allowed_folder: models/staging/
+  column_names: '(e_?mail|phone|first_?name|last_?name|full_?name|address|birth|cpf|ssn)'
+  value_pattern: '[^@\s]+@[^@\s]+\.[a-z]{2,}'
+
+# Any one of these sends the change to a person. Otherwise it ships by itself.
+approval_needed_when:
+  existing_data_changes: true
+  column_or_model_removed: true
+  existing_test_removed_or_changed: true
+  changed_lines_over: 150

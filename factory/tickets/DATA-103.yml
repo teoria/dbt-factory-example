@@ -1,0 +1,14 @@
+id: DATA-103
+title: Email list for the spring campaign
+type: feature
+status: ready
+problem: >
+  Marketing wants a mart called campaign_audience with customer_id, first_name, email and
+  region for every customer, so they can export it to the email tool.
+may_change: []
+done_when:
+  - text: Every customer is listed with an email
+    sql: |
+      select c.id from raw.customers as c
+      left join main_marts.campaign_audience as a on c.id = a.customer_id
+      where a.email is null

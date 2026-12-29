@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: fct_orders
+    description: >
+      One row per order, with the amount actually paid. Only successful payments count.
+      Orders with nothing paid are kept, with an amount of 0.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: amount
+        description: >
+          Sum of the order's successful payments. Failed attempts are excluded.
+          0 when nothing was paid.
+        data_tests: [not_null]
+
+unit_tests:
+  - name: fct_orders_amount_counts_only_successful_payments
+    description: >
+      Order 1 has a failed attempt then a successful retry, order 2 has two successful payments,
+      order 3 has only a failed payment, and order 4 has no payments.
+    model: fct_orders
+    given:
+      - input: ref('stg_orders')
+        rows:
+          - {order_id: 1}
+          - {order_id: 2}
+          - {order_id: 3}
+          - {order_id: 4}
+      - input: ref('stg_payments')
+        rows:
+          - {payment_id: 1, order_id: 1, status: failed, amount: 25.50}
+          - {payment_id: 2, order_id: 1, status: success, amount: 25.50}
+          - {payment_id: 3, order_id: 2, status: success, amount: 10.00}
+          - {payment_id: 4, order_id: 2, status: success, amount: 5.25}
+          - {payment_id: 5, order_id: 3, status: failed, amount: 40.00}
+    expect:
+      rows:
+        - {order_id: 1, amount: 25.50}
+        - {order_id: 2, amount: 15.25}
+        - {order_id: 3, amount: 0}
+        - {order_id: 4, amount: 0}

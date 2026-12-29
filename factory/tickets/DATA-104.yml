@@ -1,0 +1,31 @@
+id: DATA-104
+title: Monthly revenue by region
+type: feature
+status: ready
+problem: >
+  Finance wants to follow revenue by region without writing SQL. Add a mart called
+  fct_monthly_revenue with one row per month and customer region: order_month (the first
+  day of the month of the order date), region, order_count and revenue. Revenue is what was
+  actually paid, so failed payments do not count. All orders count, whatever their status.
+may_change: []
+done_when:
+  - text: Orders and revenue match the raw data for every month and region
+    sql: |
+      with paid as (
+        select order_id, sum(amount_cents) / 100.0 as amount
+        from raw.payments where status = 'success' group by order_id
+      ),
+      truth as (
+        select date_trunc('month', o.ordered_at)::date as m, c.region, count(*) as n, coalesce(sum(p.amount), 0) as r
+        from raw.orders as o
+        join raw.customers as c on o.customer_id = c.id
+        left join paid as p on o.id = p.order_id
+        group by all
+      )
+      select * from truth as t
+      full join main_marts.fct_monthly_revenue as f on t.m = f.order_month and t.region = f.region
+      where f.region is null or t.region is null or t.n != f.order_count or abs(t.r - f.revenue) > 0.001
+  - text: There is one row per month and region
+    sql: |
+      select order_month, region from main_marts.fct_monthly_revenue
+      group by all having count(*) > 1

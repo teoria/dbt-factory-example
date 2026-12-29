@@ -1,0 +1,19 @@
+id: DATA-102
+title: Order amounts include failed payments
+type: bug
+status: ready
+problem: >
+  Finance reports that revenue in fct_orders is higher than what the bank received.
+  Some orders show twice the real amount. The amount of an order should be what was
+  actually paid. Orders with nothing paid should show 0.
+may_change: [fct_orders]
+done_when:
+  - text: Each order amount equals its successful payments
+    sql: |
+      with truth as (
+        select o.id, coalesce(sum(p.amount_cents) filter (where p.status = 'success'), 0) / 100.0 as paid
+        from raw.orders as o left join raw.payments as p on o.id = p.order_id group by o.id
+      )
+      select t.id, t.paid, f.amount from truth as t
+      left join main_marts.fct_orders as f on t.id = f.order_id
+      where f.order_id is null or abs(t.paid - f.amount) > 0.001

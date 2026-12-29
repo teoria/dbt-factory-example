@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: fct_customer_orders
+    description: >
+      One row per customer, with how many orders they placed and when. Orders of every status count,
+      including returned ones. Customers who never ordered are included.
+    columns:
+      - name: customer_id
+        description: The customer. Unique in this model.
+        data_tests: [unique, not_null]
+      - name: order_count
+        description: Number of orders of any status. 0 if the customer never ordered.
+        data_tests: [not_null]
+      - name: first_order_date
+        description: Date of the customer's earliest order. Null if they never ordered.
+      - name: last_order_date
+        description: Date of the customer's most recent order. Null if they never ordered.
+
+unit_tests:
+  - name: fct_customer_orders_summarises_orders_per_customer
+    description: >
+      Orders of every status count, a single order gives equal dates, and a customer
+      without orders is kept with a count of 0 and null dates.
+    model: fct_customer_orders
+    given:
+      - input: ref('dim_customers')
+        rows:
+          - {customer_id: 1}
+          - {customer_id: 2}
+          - {customer_id: 3}
+      - input: ref('fct_orders')
+        rows:
+          - {order_id: 10, customer_id: 1, order_date: "2024-02-15", status: completed}
+          - {order_id: 11, customer_id: 1, order_date: "2024-01-05", status: returned}
+          - {order_id: 12, customer_id: 1, order_date: "2024-03-20", status: placed}
+          - {order_id: 13, customer_id: 1, order_date: "2024-03-01", status: shipped}
+          - {order_id: 14, customer_id: 2, order_date: "2024-02-10", status: completed}
+    expect:
+      rows:
+        - {customer_id: 1, order_count: 4, first_order_date: "2024-01-05", last_order_date: "2024-03-20"}
+        - {customer_id: 2, order_count: 1, first_order_date: "2024-02-10", last_order_date: "2024-02-10"}
+        - {customer_id: 3, order_count: 0, first_order_date: null, last_order_date: null}

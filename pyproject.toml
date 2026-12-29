@@ -1,0 +1,12 @@
+[project]
+name = "dbt-factory-example"
+version = "0.1.0"
+description = "A sample dbt project worked on by dbt-factory"
+requires-python = ">=3.11"
+dependencies = ["dbt-factory"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+dbt-factory = { git = "https://github.com/teoria/dbt-factory", rev = "64089b4c0ea82694cb153457cac95ccebeed3b58" }

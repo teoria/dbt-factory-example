@@ -1,0 +1,11 @@
+id,first_name,email,region,created_at
+1,Ana,ana@example.com,south,2026-01-03
+2,Bruno,bruno@example.com,north,2026-01-12
+3,Carla,carla@example.com,south,2026-01-21
+4,Davi,davi@example.com,west,2026-01-30
+5,Elisa,elisa@example.com,north,2026-02-08
+6,Fabio,fabio@example.com,north,2026-02-17
+7,Gina,gina@example.com,west,2026-02-26
+8,Hugo,hugo@example.com,north,2026-03-07
+9,Iris,iris@example.com,south,2026-03-16
+10,Joao,joao@example.com,west,2026-03-25
