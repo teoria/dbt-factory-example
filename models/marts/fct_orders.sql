@@ -3,7 +3,6 @@ with payments as (
         order_id,
         sum(amount) as amount
     from {{ ref('stg_payments') }}
-    where status = 'success'
     group by order_id
 )
 
